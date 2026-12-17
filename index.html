@@ -118,7 +118,7 @@ body.kpon main{padding-bottom:330px}
 </head>
 <body>
 <div id="lock"><div style="font-size:20px">🔒 ক্যাশ খাতা</div><input id="pinIn" type="password" inputmode="numeric" maxlength="8" placeholder="PIN"><div id="pinMsg" class="sm"></div></div>
-<header><img src="logo-96.png" alt="" style="width:34px;height:34px;border-radius:8px;background:#fff;padding:2px"><h1>ক্যাশ খাতা</h1><small id="srcInfo"></small><span id="syncDot" title="সিঙ্ক"></span></header>
+<header><img src="logo-96.png" alt="" style="width:34px;height:34px;border-radius:8px;background:#fff;padding:2px"><h1>ক্যাশ খাতা</h1><small id="srcInfo"></small><span id="syncDot" title="সিঙ্ক"></span><button id="refBtn" title="রিফ্রেশ" style="margin-left:8px;border:0;border-radius:8px;padding:5px 9px;font-size:15px;background:rgba(255,255,255,.2);color:inherit">⟳</button></header>
 <main id="main"></main>
 <nav>
   <button data-t="day" class="on"><b>📒</b>দৈনিক হিসাব</button>
@@ -614,12 +614,13 @@ async function syncNow(manual){
     ST.rec=nrec;ST.sync.last=new Date().toLocaleString('en-GB');ST.sync.err='';
     // Excel history: the computer uploads it, phones download it
     if(RAW&&RAW.made&&(!j.rawMade||RAW.made>j.rawMade)){await call({action:'putraw',raw:RAW});}
-    else if(j.rawMade&&(!RAW||j.rawMade>RAW.made)){const g=await call({action:'getraw'});if(g.raw&&g.raw.text){RAW=g.raw;localStorage.setItem('cashKhata_raw',JSON.stringify(RAW));X=parseRaw(RAW);xdIndex();}}
+    else if(j.rawMade&&(!RAW||j.rawMade>RAW.made||(manual&&j.rawMade!==RAW.made))){const g=await call({action:'getraw'});if(g.raw&&g.raw.text){RAW=g.raw;localStorage.setItem('cashKhata_raw',JSON.stringify(RAW));X=parseRaw(RAW);xdIndex();}}
     save();dot('#22c55e','সিঙ্ক হয়েছে '+ST.sync.last);if(manual)toast('সিঙ্ক হয়েছে ✓');rerender();
   }catch(e){ST.sync.err=e.message;save();dot('#ef4444','সিঙ্ক হয়নি: '+e.message);if(manual)alert('সিঙ্ক হয়নি: '+e.message);}
   finally{syncing=false;if(Object.keys(ST.dirty).length&&!ST.sync.err)syncSoon();}
 }
 setInterval(()=>{if(!document.hidden)syncNow();},60000);
+document.getElementById('refBtn').onclick=()=>{if(!ST.sync.url){location.reload();return;}toast('আপডেট আনছি…');syncNow(true);};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow();});
 
 // ---------- settings ----------
