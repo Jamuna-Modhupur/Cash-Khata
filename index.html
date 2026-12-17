@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#14532d">
 <title>ক্যাশ খাতা</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--g:#14532d;--lg:#ecfdf5;--bd:#e5e7eb;--mut:#6b7280;--red:#b91c1c;--blue:#1d4ed8;--bg:#f5f7f6}
 *{box-sizing:border-box}
@@ -118,7 +118,7 @@ body.kpon main{padding-bottom:330px}
 </head>
 <body>
 <div id="lock"><div style="font-size:20px">🔒 ক্যাশ খাতা</div><input id="pinIn" type="password" inputmode="numeric" maxlength="8" placeholder="PIN"><div id="pinMsg" class="sm"></div></div>
-<header><h1>ক্যাশ খাতা</h1><small id="srcInfo"></small><span id="syncDot" title="সিঙ্ক"></span></header>
+<header><img src="logo-96.png" alt="" style="width:34px;height:34px;border-radius:8px;background:#fff;padding:2px"><h1>ক্যাশ খাতা</h1><small id="srcInfo"></small><span id="syncDot" title="সিঙ্ক"></span></header>
 <main id="main"></main>
 <nav>
   <button data-t="day" class="on"><b>📒</b>দৈনিক হিসাব</button>
@@ -632,7 +632,7 @@ function rSet(){
   <label class="f">গোপন চাবি (Apps Script-এ যেটা লিখেছেন)</label><input class="inp" id="skey" type="password" value="${esc(ST.sync.key||'')}">
   <div class="row" style="margin-top:10px"><span class="sm mut sp">${ST.sync.url?(ST.sync.err?'<span class="neg">শেষ চেষ্টা ব্যর্থ: '+esc(ST.sync.err)+'</span>':'শেষ সিঙ্ক: '+esc(ST.sync.last||'—')):'চালু নেই'} · বাকি ${pend}টা</span><button class="btn p" id="ssave">সেভ ও সিঙ্ক</button></div></div>
   <div class="card"><b>Excel থেকে আসা ডেটা</b><div class="sm" style="margin-top:6px">${X.days.length} দিনের পাতা (${esc(dTxt(X.from))} – ${esc(dTxt(X.to))}), ${X.accounts.length} জনের অ্যাডভান্স খাতা। ফাইল তৈরি: ${esc(X.made||'—')}</div>
-  ${X.report.length?`<div class="warn" style="margin-top:10px"><b>যেগুলো মিলছে না:</b><br>${X.report.map(esc).join('<br>')}</div>`:`<div class="ok" style="margin-top:10px">সব দিনের ক্লোজিং আর সবার খাতা Excel-এর সাথে মিলেছে।</div>`}
+  ${!X.days.length?`<div class="warn" style="margin-top:10px">এই ডিভাইসে এখনো Excel-এর হিসাব আসেনি। উপরের সংযোগ চালু করলে নিজে চলে আসবে।</div>`:X.report.length?`<div class="warn" style="margin-top:10px"><b>যেগুলো মিলছে না:</b><br>${X.report.map(esc).join('<br>')}</div>`:`<div class="ok" style="margin-top:10px">সব দিনের ক্লোজিং আর সবার খাতা Excel-এর সাথে মিলেছে।</div>`}
   <div class="sm mut">Excel-এ কিছু ঠিক করলে কম্পিউটারে "ডেটা আপডেট (ডাবল-ক্লিক).bat" চালান, তারপর অ্যাপ রিফ্রেশ দিন। সংযোগ চালু থাকলে মোবাইলেও নিজে চলে যাবে।</div>
   <div class="row" style="margin-top:8px"><label class="btn">📂 ডেটা ফাইল হাতে লোড<input type="file" id="rawf" accept=".js,.json" hidden></label></div></div>
   <div class="card"><b>ব্যাকআপ</b><div class="sm" style="margin-top:6px">এই ডিভাইসে অ্যাপের ${n}টা রেকর্ড আছে।</div>
