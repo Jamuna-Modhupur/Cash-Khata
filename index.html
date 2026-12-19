@@ -217,6 +217,11 @@ function parseRaw(raw){
     if(r[0]==='T'){const [,mon,sh,row,c,e,g]=r;const o=(led[sh]=led[sh]||{});const m=(o[mon]=o[mon]||{rows:[],tot:null});m.tot={r:num(c),p:num(e),b:num(g)};}
   }
   for(const sh of Object.keys(led))if(/^NSD$|IBBL Loan/i.test(sh))delete led[sh];
+  // a month sheet that is only a copy of the previous month (same lines, nothing new written) is skipped
+  const sig=m=>m.rows.map(x=>[x.d,r2(x.r),r2(x.p)].join(',')).join(';');
+  for(const sh in led){const ms=Object.keys(led[sh]).sort();for(let i=ms.length-1;i>0;i--){const a=led[sh][ms[i]],b=led[sh][ms[i-1]];if(a.rows.length&&sig(a)===sig(b)){delete led[sh][ms[i]];out.report.push((titles[sh]||sh)+' '+mTxt(ms[i])+': শিটে আগের মাসের লেনদেনই কপি করা, তাই বাদ দেওয়া হলো');}}}
+  // the first line of a month without date and without text is the opening balance (B.F) carried from last month
+  for(const sh in led)for(const mon in led[sh]){const rows=led[sh][mon].rows;if(rows.length&&!rows.some(x=>x.bf)&&!rows[0].d&&!clean(rows[0].rr)&&!clean(rows[0].pr))rows[0].bf=true;}
   for(const sh in led)for(const mon in led[sh]){const m=led[sh][mon];let last='';for(const x of m.rows){if(x.d)last=x.d;else if(!x.bf)x.d=last;}
     m.close=r2(m.rows.reduce((s,x)=>s+x.r-x.p,0));
     if(m.tot&&Math.abs(m.close-m.tot.b)>0.5)out.report.push((titles[sh]||sh)+' '+mTxt(mon)+': অ্যাপ '+fmt(m.close)+' কিন্তু Excel '+fmt(m.tot.b));}
@@ -259,6 +264,14 @@ function overrideDay(d){ // copy the Excel sheet of this day into app entries so
   for(const i of x.items){const acc=(X.map[i.k]||{})[i.h]||'';put({id:'x~'+uid()+(n++),type:'e',d,k:i.k,h:i.h,a:i.a,x:'',note:'',acc,c:Date.now()+n});}
   put({id:'o|'+d,type:'o',d});save();
 }
+function xlMissing(d){ // Excel lines of an edited day that are not in the app copy (e.g. written in Excel later)
+  const x=XD[d];if(!x||!isOver(d))return [];
+  const have={};recs('e').filter(e=>e.d===d).forEach(e=>{const k=e.k+'|'+e.h+'|'+r2(e.a);have[k]=(have[k]||0)+1;});
+  const out=[];for(const i of x.items){const k=i.k+'|'+i.h+'|'+r2(i.a);if(have[k])have[k]--;else out.push(i);}
+  const sig=out.map(i=>i.k+'|'+i.h+'|'+r2(i.a)).join(';');
+  return localStorage.getItem('ck_xlskip_'+d)===sig?[]:out;
+}
+function addMissing(d){const its=xlMissing(d);let n=0;for(const i of its){const acc=(X.map[i.k]||{})[i.h]||'';put({id:'x~'+uid()+(n++),type:'e',d,k:i.k,h:i.h,a:i.a,x:'',note:'',acc,c:Date.now()+n});}save();}
 function undoOverride(d){recs('e').filter(e=>e.d===d).forEach(e=>del(e.id));del('o|'+d);save();}
 function optionList(k){ // options shown open in the entry page
   const hidden=new Set(recs('x').filter(r=>r.k===k).map(r=>r.name));
@@ -308,6 +321,9 @@ function rDay(){
   if(!edit&&!v.chained&&v.xl!=null&&Math.abs(v.xl-v.close)>0.5)h+=`<div class="warn">Excel-এর Balance (${fmt(v.xl)}) আর হিসাবের ক্লোজিং মিলছে না।</div>`;
   if(!edit&&!v.chained&&pv&&Math.abs(pv.close-v.bf)>0.5)h+=`<div class="warn">এই দিনের B.F ${fmt(v.bf)}, কিন্তু আগের দিনের (${esc(dTxt(pv.d))}) ক্লোজিং ${fmt(pv.close)}। পার্থক্য ${fmt(v.bf-pv.close)}।</div>`;
   if(v.chained&&Math.abs(v.xbf-v.bf)>0.5)h+=`<div class="ok">আগের কোনো দিনে অ্যাপে এন্ট্রি/সংশোধন হয়েছে, তাই এই দিনের B.F ${fmt(v.bf)} ধরা হয়েছে (Excel-এ ছিল ${fmt(v.xbf)})।</div>`;
+  const miss=xlMissing(CUR);
+  if(miss.length)h+=`<div class="warn noprint"><b>Excel-এ এই দিনে নতুন/বদলানো লেখা আছে, যা এখানে নেই:</b><br>${miss.map(i=>esc(KT[i.k]+' — '+i.h+' : '+fmt(i.a))).join('<br>')}
+    <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="btn p s" id="mAdd">＋ এগুলো যোগ করুন</button><button class="btn s" id="mUndo">↺ পুরো দিন Excel-এর মতো করুন</button><button class="btn s" id="mSkip">দেখাবেন না</button></div></div>`;
   h+=`<div class="card stick" id="sumCard">${sumHtml(v)}</div>`;
   if(edit){h+=gridHtml(CUR);if(isOver(CUR))h+=`<div class="row noprint" style="margin-bottom:12px"><span class="sp"></span><button class="btn r s" id="undoOv">↺ এডিট বাতিল, Excel-এর হিসাবে ফেরত</button></div>`;}
   else{
@@ -321,6 +337,9 @@ function rDay(){
   $('dp').onclick=()=>{CUR=addDay(CUR,-1);rDay();};
   $('dn').onclick=()=>{CUR=addDay(CUR,1);rDay();};
   if($('doOv'))$('doOv').onclick=()=>{if(!confirm(dTxt(CUR)+'-এর Excel হিসাব এন্ট্রির পাতায় আনা হবে। এরপর এই দিনটা অ্যাপের হিসাবে চলবে (Excel আপডেট করলেও এই দিন অ্যাপের মতোই থাকবে)। চালিয়ে যাবেন?'))return;overrideDay(CUR);rDay();toast('এখন এডিট করতে পারবেন ✓');};
+  if($('mAdd'))$('mAdd').onclick=()=>{addMissing(CUR);rDay();toast('যোগ হয়েছে ✓');};
+  if($('mUndo'))$('mUndo').onclick=()=>{if(!confirm('এই দিনের অ্যাপের এন্ট্রি মুছে Excel-এর হিসাবে ফেরত যাবে। নিশ্চিত?'))return;undoOverride(CUR);rDay();};
+  if($('mSkip'))$('mSkip').onclick=()=>{localStorage.setItem('ck_xlskip_'+CUR,miss.map(i=>i.k+'|'+i.h+'|'+r2(i.a)).join(';'));rDay();};
   if($('undoOv'))$('undoOv').onclick=()=>{if(!confirm('এই দিনের অ্যাপের সব এন্ট্রি মুছে Excel-এর হিসাবে ফেরত যাবে। নিশ্চিত?'))return;undoOverride(CUR);rDay();};
   if(edit)bindGrid();
 }
