@@ -220,6 +220,11 @@ function parseRaw(raw){
   // a month sheet that is only a copy of the previous month (same lines, nothing new written) is skipped
   const sig=m=>m.rows.map(x=>[x.d,r2(x.r),r2(x.p)].join(',')).join(';');
   for(const sh in led){const ms=Object.keys(led[sh]).sort();for(let i=ms.length-1;i>0;i--){const a=led[sh][ms[i]],b=led[sh][ms[i-1]];if(a.rows.length&&sig(a)===sig(b)){delete led[sh][ms[i]];out.report.push((titles[sh]||sh)+' '+mTxt(ms[i])+': শিটে আগের মাসের লেনদেনই কপি করা, তাই বাদ দেওয়া হলো');}}}
+  // lines dated in an earlier month that are already in that month's sheet (copied forward) are dropped, with their undated follow-up lines
+  for(const sh in led)for(const mon in led[sh]){const m=led[sh][mon],pm=led[sh][Object.keys(led[sh]).filter(k=>k<mon).sort().pop()];if(!pm)continue;
+    const have={};for(const x of pm.rows)if(x.d){const k=x.d+'|'+r2(x.r)+'|'+r2(x.p);have[k]=(have[k]||0)+1;}
+    let drop=false,n=0;m.rows=m.rows.filter(x=>{if(x.d){const k=x.d+'|'+r2(x.r)+'|'+r2(x.p);drop=x.d.slice(0,7)<mon&&!!have[k];if(drop)have[k]--;}else if(/^B\.?F/i.test(clean(x.rr))||x.bf)drop=false;if(drop)n++;return !drop;});
+    if(n)out.report.push((titles[sh]||sh)+' '+mTxt(mon)+': আগের মাসের '+n+'টা লাইন এই শিটে আবার আছে, বাদ দেওয়া হলো');}
   // the first line of a month without date and without text is the opening balance (B.F) carried from last month
   for(const sh in led)for(const mon in led[sh]){const rows=led[sh][mon].rows;if(rows.length&&!rows.some(x=>x.bf)&&!rows[0].d&&!clean(rows[0].rr)&&!clean(rows[0].pr))rows[0].bf=true;}
   for(const sh in led)for(const mon in led[sh]){const m=led[sh][mon];let last='';for(const x of m.rows){if(x.d)last=x.d;else if(!x.bf)x.d=last;}
@@ -292,7 +297,10 @@ function ledgerOf(acc){
   const out=Object.values(ms).sort((a,b)=>a.m.localeCompare(b.m));let prev=0;
   for(const o of out){
     const ex=o.rows.filter(r=>!r.app),ap=o.rows.filter(r=>r.app).sort((a,b)=>a.d.localeCompare(b.d));
-    if(!ex.some(r=>r.bf))ex.unshift({d:'',bf:true,r:prev,p:0,rr:'আগের মাসের ব্যালান্স',pr:''});
+    // opening of every month = closing of the month before (the B.F typed in Excel is used only for the first month)
+    const bi=ex.findIndex(r=>r.bf);
+    if(bi<0)ex.unshift({d:'',bf:true,r:prev,p:0,rr:'আগের মাসের ব্যালান্স',pr:''});
+    else if(out.indexOf(o)>0&&Math.abs((ex[bi].r-ex[bi].p)-prev)>=1){const x=ex[bi];if(Math.abs((x.r-x.p)-prev)>0.5){x.xl=r2(x.r-x.p);x.pr='';}x.r=prev;x.p=0;x.rr='আগের মাসের ব্যালান্স';}
     o.rows=ex.concat(ap);let b=0;for(const r of o.rows){b+=r.r-r.p;r.bal=r2(b);}o.close=r2(b);prev=o.close;
   }
   return out;
@@ -460,7 +468,7 @@ function rPerson(){
     h+=`<div class="card"><div class="row" style="margin-bottom:8px"><b>${mTxt(o.m)}</b><span class="sp"></span><span class="mut sm">মাস শেষে</span><b>${fmt(o.close)}</b></div>
     <div class="tw"><table class="rt"><thead><tr><th>তারিখ</th><th class="n">নিয়েছে</th><th>মন্তব্য</th><th class="n">দিয়েছে</th><th>মন্তব্য</th><th class="n">ব্যালান্স</th></tr></thead><tbody>`;
     for(const r of o.rows){
-      if(r.bf){h+=`<tr class="bf"><td>B.F</td><td class="n">${fmt(r.r)}</td><td class="w">${esc(r.rr||'আগের ব্যালান্স')}</td><td class="n">${r.p?fmt(r.p):''}</td><td class="w">${esc(r.pr)}</td><td class="n">${fmt(r.bal)}</td></tr>`;continue;}
+      if(r.bf){h+=`<tr class="bf"><td>B.F</td><td class="n">${fmt(r.r)}</td><td class="w">${esc(r.rr||'আগের ব্যালান্স')}${r.xl!=null?`<br><small class="neg">Excel-এ B.F ছিল ${fmt(r.xl)}</small>`:''}</td><td class="n">${r.p?fmt(r.p):''}</td><td class="w">${esc(r.pr)}</td><td class="n">${fmt(r.bal)}</td></tr>`;continue;}
       h+=`<tr class="${r.app?'app':''}${r.ref?' go':''}" ${r.ref?`data-l="${esc(r.ref)}"`:''}><td>${esc(dShort(r.d))}</td><td class="n">${r.r?fmt(r.r):''}</td><td class="w">${esc(r.rr)}</td><td class="n">${r.p?fmt(r.p):''}</td><td class="w">${esc(r.pr)}</td><td class="n">${fmt(r.bal)}</td></tr>`;
     }
     h+=`<tr class="tot"><td>মোট</td><td class="n">${fmt(tr)}</td><td></td><td class="n">${fmt(tp)}</td><td></td><td class="n">${fmt(o.close)}</td></tr></tbody></table></div>`;
