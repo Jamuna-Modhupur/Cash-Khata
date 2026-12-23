@@ -113,6 +113,17 @@ body.kpon main{padding-bottom:330px}
 .gin.kpf{outline:3px solid #22c55e}
 .toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:20px;z-index:60;font-size:14px;display:none}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.paper{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:14px 10px;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:12px}
+.phd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--g);padding-bottom:8px;margin-bottom:8px}.phd b{display:block;font-size:20px;color:var(--g)}.phd small{color:#555}.phd img{width:40px;height:40px;border-radius:8px}
+.pinf{width:100%;font-size:13px;border-collapse:collapse;margin-bottom:8px}.pinf td{padding:3px 2px;border-bottom:1px dashed var(--bd)}.pinf td:first-child{color:var(--mut);width:30%}
+.psum{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.psum div{border:1px solid var(--bd);border-radius:6px;padding:6px 8px}.psum small{display:block;color:var(--mut);font-size:12px}.psum b{font-size:16px}
+.rt.stmt{font-size:12px}.rt.stmt td,.rt.stmt th{padding:6px 3px;white-space:normal}.rt.stmt td:first-child{white-space:nowrap;font-size:11px;color:#555}.rt.stmt td.n{white-space:nowrap}.rt.stmt td.w{min-width:56px}
+.pft{margin-top:10px;padding-top:6px;border-top:1px solid #ddd;font-size:11px;color:#888;text-align:center}
+.pdfv{position:fixed;inset:0;z-index:60;background:#525659;display:flex;flex-direction:column}
+.pvb{display:flex;align-items:center;gap:10px;background:var(--g);color:#fff;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}.pvb button{background:rgba(255,255,255,.2);border:0;color:#fff;border-radius:8px;padding:6px 12px;font-size:18px}.pvb .t{font-weight:700;font-size:17px}.pvb .t span{display:block;font-weight:400;font-size:12px;opacity:.85}
+.pvs{flex:1;overflow:auto;padding:12px}.pvs img{display:block;width:100%;max-width:800px;margin:0 auto 12px;box-shadow:0 2px 10px rgba(0,0,0,.4);background:#fff}
+.pvf{display:flex;gap:8px;padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:#fff}.pvf .btn{flex:1}
+@media print{.paper{border:0;box-shadow:none;padding:0}}
 @media print{header,nav,.noprint{display:none!important}main{padding:0;max-width:none}.card{border:0;padding:0}.tw{overflow:visible;border:0}.rt th{position:static}body{background:#fff}.rt tbody tr:nth-child(even) td{background:#fff}}
 </style>
 </head>
@@ -310,7 +321,7 @@ function balanceOf(acc){const l=ledgerOf(acc);return l.length?l[l.length-1].clos
 // ================= UI =================
 let TAB='day',CUR=null,ACC=null,ACCM=null,EDM={};
 const main=$('main');
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;ACC=null;render();});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;ACC=null;STM=null;render();});
 function render(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));
   $('srcInfo').textContent=X.made?('Excel ডেটা: '+X.made):'Excel ডেটা নেই';
@@ -440,7 +451,7 @@ function askText(title,ph){return new Promise(res=>{const was=$('ov').classList.
 $('ov').onclick=e=>{if(e.target===$('ov'))closeOv();};
 window.addEventListener('popstate',()=>{if(skipPop){skipPop=false;return;}
   if($('ov').classList.contains('on')){$('ov').classList.remove('on');const f=ovCancel;ovCancel=null;if(f)f();return;}
-  if(TAB==='adv'&&ACC){ACC=null;rAdv();}});
+  if(TAB==='adv'&&ACC){ACC=null;rAdv();}else if(TAB==='rep'&&STM){STM=null;rRep();}});
 
 // ---------- advance ----------
 function rAdv(){
@@ -458,7 +469,7 @@ function rAdv(){
 function rPerson(){
   const L=ledgerOf(ACC);if(!ACCM||(ACCM!=='all'&&!L.find(o=>o.m===ACCM)))ACCM=L.length?L[L.length-1].m:null;
   const cur=L.length?L[L.length-1].close:0;
-  let h=`<div class="card"><div class="row"><button class="btn" id="back">← সবাই</button><span class="sp"></span><button class="btn" id="pe">＋ ক্যাশের বাইরের লেনদেন</button></div>
+  let h=`<div class="card"><div class="row"><button class="btn" id="back">← সবাই</button><span class="sp"></span><button class="btn" id="pe">＋ ক্যাশের বাইরের লেনদেন</button></div><div class="row" style="margin-top:8px"><span class="sp"></span><button class="btn p" id="pst">📄 স্টেটমেন্ট / PDF</button></div>
   <h2 style="margin:10px 0 2px;font-size:18px">${esc(accName(ACC))}</h2><div class="row"><span class="mut">বর্তমান ব্যালান্স</span><span class="sp"></span><b style="font-size:20px" class="${cur<0?'neg':''}">${fmt(cur)}</b></div>
   ${String(ACC).startsWith('app:')?`<div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn r s" id="pdel">🗑 নামটা মুছুন</button></div>`:''}</div>`;
   if(!L.length){main.innerHTML=h+`<div class="card mut">এখনো কোনো হিসাব নেই।</div>`;bindP();return;}
@@ -483,6 +494,7 @@ function rPerson(){
 function bindP(){
   $('back').onclick=()=>{if(history.state&&history.state.p){history.back();return;}ACC=null;rAdv();};
   $('pe').onclick=()=>ledForm(null);
+  if($('pst'))$('pst').onclick=()=>{const a=ACC;TAB='rep';ACC=null;openStmt(a,null);};
   if($('pdel'))$('pdel').onclick=()=>{const es=recs('e').filter(e=>e.acc===ACC),ls=recs('l').filter(l=>l.acc===ACC),n=es.length+ls.length;
     if(!confirm('"'+accName(ACC)+'" নামটা মুছে ফেলবেন?'+(n?'\n\nসাবধান: এই নামে '+n+'টা লেনদেন আছে, সেগুলোও মুছে যাবে (দৈনিক হিসাব থেকেও)।':'')))return;
     es.forEach(e=>del(e.id));ls.forEach(l=>del(l.id));del(ACC.slice(4));save();toast('মুছে ফেলা হয়েছে');
@@ -507,9 +519,126 @@ function ledForm(l){
   if(!isNew)$('ldel').onclick=()=>{if(confirm('মুছে ফেলবেন?')){del(l.id);save();closeOv();rPerson();}};
 }
 
+
+// ---------- statement of one person (bank-statement style + real PDF) ----------
+let STM=null;
+function stmtData(acc,from,to){
+  let open=0,started=false;const rows=[];
+  for(const o of ledgerOf(acc))for(const r of o.rows){
+    if(r.bf){if(!started)open=r.bal;continue;}
+    if(!r.d)continue;
+    if(r.d<from){open=r.bal;continue;}
+    if(r.d>to)continue;started=true;
+    const desc=[...new Set([r.r?r.rr:'',r.p?r.pr:''].filter(Boolean))].join(' · ')||(r.r?'নিয়েছে':'দিয়েছে');
+    rows.push({d:r.d,desc,app:r.app,r:r.r||0,p:r.p||0,bal:r.bal});}
+  rows.sort((a,b)=>a.d.localeCompare(b.d));
+  const TR=r2(rows.reduce((x,y)=>x+y.r,0)),TP=r2(rows.reduce((x,y)=>x+y.p,0));
+  return {open:r2(open),rows,TR,TP,close:rows.length?rows[rows.length-1].bal:r2(open)};
+}
+function openStmt(acc,rng){
+  if(!rng){const L=ledgerOf(acc);const m=L.length?L[L.length-1].m:today().slice(0,7);const lastDay=iso(new Date(+m.slice(0,4),+m.slice(5),0));rng=[m+'-01',lastDay<today()?lastDay:today()];}
+  STM={acc,from:rng[0],to:rng[1]};TAB='rep';history.pushState({p:1},'');render();window.scrollTo(0,0);
+}
+function rStmt(){
+  const acc=STM.acc,D=stmtData(acc,STM.from,STM.to),per=STM.from===STM.to?dTxt(STM.from):dTxt(STM.from)+' – '+dTxt(STM.to);
+  const endLab=D.close>0?'শেষে তার কাছে পাওনা':D.close<0?'শেষে তাকে দিতে হবে':'শেষে হিসাব সমান';
+  const z=v=>v?fmt(v):'';
+  main.innerHTML=`<div class="card noprint"><div class="row"><button class="btn" id="sback">← ফিরে যান</button><span class="sp"></span><button class="btn p" id="spdf">📄 PDF দেখুন</button></div>
+    <div class="rgrid" style="margin-top:10px"><div><label class="f">শুরু</label><input class="inp" type="date" id="sf" value="${STM.from}"></div><div><label class="f">শেষ</label><input class="inp" type="date" id="st" value="${STM.to}"></div></div>
+    <div class="chips" style="margin-bottom:0"><button class="chip" data-sq="m0">এই মাস</button><button class="chip" data-sq="m1">আগের মাস</button><button class="chip" data-sq="all">শুরু থেকে</button></div></div>
+  <div class="paper">
+    <div class="phd"><div><b>ক্যাশ খাতা</b><small>হিসাব বিবরণী (স্টেটমেন্ট)</small></div><img src="logo-96.png" alt=""></div>
+    <table class="pinf"><tr><td>নাম</td><td><b>${esc(accName(acc))}</b></td></tr><tr><td>খাতা</td><td>অ্যাডভান্স খাতা</td></tr><tr><td>সময়</td><td>${per}</td></tr><tr><td>তৈরি</td><td>${dTxt(today())}</td></tr></table>
+    <div class="psum"><div><small>শুরুর ব্যালান্স</small><b>${fmt(D.open)}</b></div><div><small>মোট নিয়েছে (প্রদান)</small><b class="neg">${fmt(D.TR)}</b></div><div><small>মোট দিয়েছে (গ্রহণ)</small><b class="pos">${fmt(D.TP)}</b></div><div><small>${endLab}</small><b>${fmt(Math.abs(D.close))}</b></div></div>
+    <div class="tw"><table class="rt stmt"><thead><tr><th>তারিখ</th><th>বিবরণ</th><th class="n">নিয়েছে</th><th class="n">দিয়েছে</th><th class="n">ব্যালান্স</th></tr></thead><tbody>
+      <tr class="bf"><td>${esc(dShort(STM.from))}</td><td class="w"><b>শুরুর ব্যালান্স (B/F)</b></td><td></td><td></td><td class="n"><b>${fmt(D.open)}</b></td></tr>
+      ${D.rows.map(x=>`<tr><td>${esc(dShort(x.d))}</td><td class="w">${esc(x.desc)}</td><td class="n neg">${z(x.r)}</td><td class="n pos">${z(x.p)}</td><td class="n">${fmt(x.bal)}</td></tr>`).join('')}
+      ${D.rows.length?'':'<tr><td colspan="5" class="mut">এই সময়ে কোনো লেনদেন নেই</td></tr>'}
+      <tr class="tot"><td colspan="2">মোট · শেষের ব্যালান্স</td><td class="n">${fmt(D.TR)}</td><td class="n">${fmt(D.TP)}</td><td class="n">${fmt(D.close)}</td></tr></tbody></table></div>
+    <div class="sm mut" style="margin-top:6px">ব্যালান্স = সে মোট যত নিয়েছে − যত দিয়েছে। যোগ (+) মানে তার কাছে পাওনা।</div>
+    <div class="pft">মোট লেনদেন: ${D.rows.length}টি · ক্যাশ খাতা অ্যাপ থেকে তৈরি</div>
+  </div>
+  <div class="row noprint" style="margin-bottom:14px"><span class="sp"></span><button class="btn" id="scsv">⬇ CSV (Excel)</button><button class="btn p" id="spdf2">📄 PDF দেখুন</button></div>`;
+  $('sback').onclick=()=>{if(history.state&&history.state.p){history.back();return;}STM=null;rRep();};
+  $('sf').onchange=e=>{if(e.target.value){STM.from=e.target.value;rStmt();}};$('st').onchange=e=>{if(e.target.value){STM.to=e.target.value;rStmt();}};
+  main.querySelectorAll('[data-sq]').forEach(c=>c.onclick=()=>{const q=c.dataset.sq,t=dObj(today());
+    if(q==='m0'){STM.from=today().slice(0,8)+'01';STM.to=today();}
+    if(q==='m1'){STM.from=iso(new Date(t.getFullYear(),t.getMonth()-1,1));STM.to=iso(new Date(t.getFullYear(),t.getMonth(),0));}
+    if(q==='all'){let mn=today();for(const o of ledgerOf(acc))for(const r of o.rows)if(r.d&&r.d<mn)mn=r.d;STM.from=mn;STM.to=today();}rStmt();});
+  const go=()=>stmtPdf(acc,STM.from,STM.to);$('spdf').onclick=go;$('spdf2').onclick=go;
+  $('scsv').onclick=()=>{const rows=[['ক্যাশ খাতা — হিসাব বিবরণী'],['নাম',accName(acc)],['সময়',STM.from+' থেকে '+STM.to],[],['তারিখ','বিবরণ','নিয়েছে (প্রদান)','দিয়েছে (গ্রহণ)','ব্যালান্স'],[STM.from,'শুরুর ব্যালান্স (B/F)','','',D.open]];
+    D.rows.forEach(x=>rows.push([x.d,x.desc,x.r||'',x.p||'',x.bal]));rows.push(['','মোট · শেষের ব্যালান্স',D.TR,D.TP,D.close]);
+    const csv='\ufeff'+rows.map(r=>r.map(c=>{c=String(c==null?'':c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(',')).join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=('Statement '+accName(acc)+' '+STM.from+' to '+STM.to).replace(/[\\/:*?"<>|]/g,'_')+'.csv';a.click();};
+}
+async function stmtPdf(acc,from,to){
+  toast('PDF তৈরি হচ্ছে…');
+  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;}catch(e){}
+  const icon=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='logo-96.png';});
+  const D=stmtData(acc,from,to),FF=getComputedStyle(document.body).fontFamily,name=accName(acc);
+  const W=1240,H=1754,M=80,pages=[];let g,y;
+  const font=(sz,b)=>{g.font=(b?'700 ':'400 ')+sz+'px '+FF;};
+  const T=(t,x,yy,sz,b,col,al)=>{font(sz,b);g.fillStyle=col||'#111';g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(String(t),x,yy);};
+  const wrap=(t,mw,sz,b)=>{font(sz,b);const out=[];let line='';for(const w of String(t).split(' ')){const tt=line?line+' '+w:w;if(g.measureText(tt).width>mw&&line){out.push(line);line=w;}else line=tt;}out.push(line);return out;};
+  const per=from===to?dTxt(from):dTxt(from)+' – '+dTxt(to),GR='#14532d',RED='#b91c1c',GRN='#15803d';
+  const endLab=D.close>0?'শেষে তার কাছে পাওনা':D.close<0?'শেষে তাকে দিতে হবে':'শেষে হিসাব সমান';
+  const cw=[160,0,190,190,200];cw[1]=W-2*M-cw[0]-cw[2]-cw[3]-cw[4];const cx=[M];for(let i=0;i<4;i++)cx.push(cx[i]+cw[i]);const PAD=10;
+  const newPage=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);pages.push(c);y=M;};
+  const thead=()=>{g.fillStyle='#ecfdf5';g.fillRect(M,y,W-2*M,56);['তারিখ','বিবরণ','নিয়েছে','দিয়েছে','ব্যালান্স'].forEach((h,i)=>T(h,i<2?cx[i]+PAD:cx[i]+cw[i]-PAD,y+37,24,1,GR,i<2?'left':'right'));y+=56;};
+  newPage();
+  if(icon)g.drawImage(icon,W-M-90,y-10,90,90);
+  T('ক্যাশ খাতা',M,y+44,46,1,GR);T('হিসাব বিবরণী (স্টেটমেন্ট)',M,y+86,26,0,'#555');y+=110;
+  g.fillStyle=GR;g.fillRect(M,y,W-2*M,5);y+=40;
+  for(const [k,v] of [['নাম',name],['খাতা','অ্যাডভান্স খাতা'],['সময়',per],['তৈরি',dTxt(today())]]){T(k,M,y,24,0,'#666');T(v,M+220,y,26,k==='নাম');g.fillStyle='#e5e7eb';g.fillRect(M,y+14,W-2*M,1);y+=46;}
+  y+=14;
+  const box=[['শুরুর ব্যালান্স',D.open,'#111'],['মোট নিয়েছে (প্রদান)',D.TR,RED],['মোট দিয়েছে (গ্রহণ)',D.TP,GRN],[endLab,Math.abs(D.close),'#111']];
+  const bw=(W-2*M-3*16)/4;box.forEach((b,i)=>{const x=M+i*(bw+16);g.strokeStyle='#d1d5db';g.lineWidth=2;g.strokeRect(x,y,bw,96);T(b[0],x+14,y+34,20,0,'#666');T(fmt(b[1]),x+14,y+76,32,1,b[2]);});
+  y+=126;thead();
+  const row=(c,opt)=>{opt=opt||{};const dl=wrap(c[1],cw[1]-2*PAD,24,opt.bold);const h=Math.max(50,PAD*2+dl.length*30);
+    if(y+h>H-M-50){newPage();thead();}
+    if(opt.bg){g.fillStyle=opt.bg;g.fillRect(M,y,W-2*M,h);}
+    T(c[0],cx[0]+PAD,y+PAD+26,22,0,'#555');let yy=y+PAD+26;for(const l of dl){T(l,cx[1]+PAD,yy,24,opt.bold);yy+=32;}
+    [[2,RED],[3,GRN],[4,'#111']].forEach(([i,col])=>{if(c[i]!=='')T(c[i],cx[i]+cw[i]-PAD,y+PAD+26,24,opt.bold||i===4,opt.bold?'#111':col,'right');});
+    y+=h;g.fillStyle=opt.line||'#e5e7eb';g.fillRect(M,y-(opt.line?3:1),W-2*M,opt.line?3:1);};
+  row([dShort(from),'শুরুর ব্যালান্স (B/F)','','',fmt(D.open)],{bold:1,bg:'#f6faf7'});
+  for(const x of D.rows)row([dShort(x.d),x.desc,x.r?fmt(x.r):'',x.p?fmt(x.p):'',fmt(x.bal)]);
+  if(!D.rows.length)row(['','এই সময়ে কোনো লেনদেন নেই','','','']);
+  if(y+70>H-M-50)newPage();g.fillStyle=GR;g.fillRect(M,y,W-2*M,3);
+  row(['','মোট · শেষের ব্যালান্স',fmt(D.TR),fmt(D.TP),fmt(D.close)],{bold:1,bg:'#ecfdf5',line:GR});
+  y+=36;if(y<H-M-60)T('ব্যালান্স = সে মোট যত নিয়েছে − যত দিয়েছে। যোগ (+) মানে তার কাছে পাওনা।',M,y,21,0,'#666');
+  pages.forEach((c,i)=>{g=c.getContext('2d');g.fillStyle='#ddd';g.fillRect(M,H-M-10,W-2*M,1);
+    T('মোট লেনদেন: '+D.rows.length+'টি · ক্যাশ খাতা অ্যাপ থেকে তৈরি',M,H-M+22,19,0,'#888');T('পৃষ্ঠা '+(i+1)+' / '+pages.length,W-M,H-M+22,19,0,'#888','right');});
+  const jpg=pages.map(c=>{const b=atob(c.toDataURL('image/jpeg',0.9).split(',')[1]);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;});
+  const parts=[],off=[];let len=0;const put=x=>{const u=typeof x==='string'?new TextEncoder().encode(x):x;parts.push(u);len+=u.length;};
+  const n=jpg.length,obj=(id,body)=>{off[id]=len;put(id+' 0 obj\n');body();put('\nendobj\n');};
+  put('%PDF-1.4\n');
+  obj(1,()=>put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>put('<< /Type /Pages /Count '+n+' /Kids ['+jpg.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>'));
+  jpg.forEach((u,i)=>{const p=3+i*3;
+    obj(p,()=>put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 '+(p+1)+' 0 R >> >> /Contents '+(p+2)+' 0 R >>'));
+    obj(p+1,()=>{put('<< /Type /XObject /Subtype /Image /Width '+W+' /Height '+H+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+u.length+' >>\nstream\n');put(u);put('\nendstream');});
+    const cs='q 595 0 0 842 0 0 cm /Im0 Do Q';obj(p+2,()=>put('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream'));});
+  const xref=len,tot=3+n*3;let xr='xref\n0 '+tot+'\n0000000000 65535 f \n';for(let i=1;i<tot;i++)xr+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+  put(xr+'trailer\n<< /Size '+tot+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');
+  const blob=new Blob(parts,{type:'application/pdf'}),file=('Statement-'+name+'-'+from+'_'+to).replace(/[\\/:*?"<>|]/g,'_')+'.pdf';
+  pdfView(pages.map(c=>c.toDataURL('image/jpeg',0.85)),blob,file,name);
+}
+function pdfView(imgs,blob,name,title){
+  const v=document.createElement('div');v.className='pdfv';
+  v.innerHTML=`<div class="pvb"><button id="pvx">←</button><div class="t">${esc(title)}<span>PDF স্টেটমেন্ট · ${imgs.length} পৃষ্ঠা</span></div></div>
+    <div class="pvs">${imgs.map(s=>`<img src="${s}" alt="">`).join('')}</div>
+    <div class="pvf"><button class="btn p" id="pvd">⬇ PDF সেভ</button><button class="btn" id="pvs">📤 শেয়ার</button></div>`;
+  document.body.appendChild(v);
+  const close=()=>v.remove();v.querySelector('#pvx').onclick=close;
+  const file=new File([blob],name,{type:'application/pdf'});
+  const dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);toast('PDF ডাউনলোড ফোল্ডারে সেভ হচ্ছে');};
+  v.querySelector('#pvd').onclick=dl;
+  v.querySelector('#pvs').onclick=()=>{if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:name}).catch(()=>{});else dl();};
+}
+
 // ---------- reports ----------
 let RP={type:'daily',from:'',to:'',head:''};
-function rRep(){
+function rRep(){if(STM)return rStmt();
   const ds=dayList();const last=ds.length?ds[ds.length-1].d:today();
   if(!RP.to){RP.to=last;RP.from=last.slice(0,8)+'01';}
   let h=`<div class="card noprint"><div class="seg" id="rseg">${[['daily','দিন অনুযায়ী'],['head','খাত অনুযায়ী'],['one','একটা খাত'],['adv','অ্যাডভান্স']].map(([k,t])=>`<button data-r="${k}" class="${RP.type===k?'on':''}">${t}</button>`).join('')}</div>
@@ -529,7 +658,7 @@ function rRep(){
   const R=buildReport(ds);$('rout').innerHTML=R.html;
   $('rout').querySelectorAll('[data-go]').forEach(t=>t.onclick=()=>{CUR=t.dataset.go;TAB='day';render();window.scrollTo(0,0);});
   $('rout').querySelectorAll('[data-hd]').forEach(t=>t.onclick=()=>{RP.type='one';RP.head=t.dataset.hd;rRep();});
-  $('rout').querySelectorAll('[data-a]').forEach(t=>t.onclick=()=>{ACC=t.dataset.a;ACCM=null;TAB='adv';render();});
+  $('rout').querySelectorAll('[data-a]').forEach(t=>t.onclick=()=>openStmt(t.dataset.a,RP.type==='adv'?null:[RP.from,RP.to]));
   $('rpr').onclick=()=>window.print();
   $('rcsv').onclick=()=>{const csv='﻿'+R.rows.map(r=>r.map(c=>{c=String(c==null?'':c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(',')).join('\r\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=R.file+'.csv';a.click();};
